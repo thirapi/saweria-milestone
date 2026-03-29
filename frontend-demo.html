@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Donation Milestone - Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #5865F2;
+            --secondary: #ed4245;
+            --success: #3ba55c;
+            --bg-dark: #36393f;
+            --bg-light: #f4f5f7;
+            --text-dark: #23272a;
+            --text-light: #ffffff;
+            --card-radius: 12px;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-light);
+            color: var(--text-dark);
+            margin: 0;
+            padding: 40px 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: white;
+            padding: 30px;
+            border-radius: var(--card-radius);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 40px;
+            color: var(--primary);
+        }
+
+        .milestone-card {
+            margin-bottom: 30px;
+            background: #f9f9fb;
+            border-radius: 8px;
+            padding: 20px;
+            border-left: 5px solid #eee;
+            transition: all 0.3s ease;
+        }
+
+        .milestone-card.unlocked {
+            border-left-color: var(--success);
+            background: #f0fff4;
+        }
+
+        .milestone-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .milestone-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .milestone-target {
+            font-weight: 600;
+            color: var(--primary);
+        }
+
+        .progress-container {
+            height: 12px;
+            background: #dee2e6;
+            border-radius: 6px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #5865F2, #854cef);
+            width: 0%;
+            transition: width 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .unlocked .progress-bar {
+            background: linear-gradient(90deg, #3ba55c, #57f287);
+        }
+
+        .stats-summary {
+            text-align: center;
+            margin-top: 40px;
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .stats-summary span {
+            color: var(--primary);
+        }
+
+        .milestone-description {
+            font-size: 0.9rem;
+            color: #666;
+            margin-top: 5px;
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 4px 8px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            font-weight: 700;
+            margin-left: 10px;
+        }
+
+        .badge-locked {
+            background: #eee;
+            color: #999;
+        }
+
+        .badge-unlocked {
+            background: var(--success);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>Donation Milestones</h1>
+        
+        <div id="milestones-list">
+            <p style="text-align: center;">Loading donations...</p>
+        </div>
+
+        <div class="stats-summary" id="total-summary">
+            Total Collected: <span id="total-amount">Rp 0</span>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api/donations/stats';
+
+        async function fetchStats() {
+            try {
+                const response = await fetch(API_URL);
+                const data = await response.json();
+                renderStats(data);
+            } catch (err) {
+                console.error('Failed to fetch stats:', err);
+                document.getElementById('milestones-list').innerHTML = `<p style="color:red; text-align:center;">Error: Failed to fetch donation data. Is the server running?</p>`;
+            }
+        }
+
+        function formatIDR(amount) {
+            return new Intl.NumberFormat('id-ID', {
+                style: 'currency',
+                currency: 'IDR',
+                maximumFractionDigits: 0
+            }).format(amount);
+        }
+
+        function renderStats(data) {
+            const list = document.getElementById('milestones-list');
+            const totalText = document.getElementById('total-amount');
+            
+            totalText.innerText = formatIDR(data.totalAmount);
+            list.innerHTML = '';
+
+            data.milestones.forEach(m => {
+                const card = document.createElement('div');
+                card.className = `milestone-card ${m.isUnlocked ? 'unlocked' : ''}`;
+                
+                card.innerHTML = `
+                    <div class="milestone-info">
+                        <div>
+                            <span class="milestone-name">${m.name}</span>
+                            <span class="badge ${m.isUnlocked ? 'badge-unlocked' : 'badge-locked'}">
+                                ${m.isUnlocked ? 'Unlocked' : 'Locked'}
+                            </span>
+                        </div>
+                        <span class="milestone-target">${formatIDR(m.target_amount)}</span>
+                    </div>
+                    <div class="progress-container">
+                        <div class="progress-bar" style="width: ${m.progressPercentage}%"></div>
+                    </div>
+                    <div class="milestone-description">${m.description}</div>
+                `;
+                list.appendChild(card);
+            });
+        }
+
+        fetchStats();
+        setInterval(fetchStats, 30000);
+    </script>
+</body>
+</html>
